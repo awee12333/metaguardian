@@ -1,0 +1,42 @@
+{
+  "game_economy": {
+    "currency_supply": {
+      "gold": 1250000000,
+      "gems": 45000000,
+      "tokens": 8500000
+    },
+    "inflation_rate": 0.034,
+    "daily_mint": 12500000,
+    "daily_burn": 9800000,
+    "net_flow": 2700000,
+    "velocity": 3.2,
+    "gini_coefficient": 0.72
+  },
+  "players": [
+    {"id": "P001", "wallet": "0xabc1...def1", "balance": 52000000, "level": 99, "sessions_24h": 47, "trades_24h": 312, "flag": "whale"},
+    {"id": "P002", "wallet": "0xabc2...def2", "balance": 48000000, "level": 98, "sessions_24h": 52, "trades_24h": 289, "flag": "whale"},
+    {"id": "P003", "wallet": "0xabc3...def3", "balance": 1200000, "level": 45, "sessions_24h": 180, "trades_24h": 1450, "flag": "suspicious"},
+    {"id": "P004", "wallet": "0xabc4...def4", "balance": 890000, "level": 12, "sessions_24h": 200, "trades_24h": 2100, "flag": "bot_suspect"},
+    {"id": "P005", "wallet": "0xabc5...def5", "balance": 320000, "level": 67, "sessions_24h": 8, "trades_24h": 15, "flag": "normal"}
+  ],
+  "meta_stats": {
+    "top_strategy": "fire_mage_burst",
+    "top_strategy_usage": 0.43,
+    "strategy_diversity_index": 0.31,
+    "dominant_items": ["Inferno Staff", "Phoenix Ring", "Blaze Boots"],
+    "winrate_top_vs_rest": 0.78
+  },
+  "exploit_signals": [
+    {"id": "EX001", "type": "duplication", "severity": "critical", "player_id": "P003", "description": "Item duplication via trade cancel exploit", "timestamp": "2026-05-24T14:22:00Z", "affected_value": 15000000},
+    {"id": "EX002", "type": "bot_farming", "severity": "high", "player_id": "P004", "description": "Automated quest farming pattern detected", "timestamp": "2026-05-24T18:45:00Z", "affected_value": 8900000},
+    {"id": "EX003", "type": "price_manipulation", "severity": "medium", "player_id": "P001", "description": "Coordinated buy-sell pattern on rare items", "timestamp": "2026-05-25T02:10:00Z", "affected_value": 3200000},
+    {"id": "EX004", "type": "unauthorized_api", "severity": "high", "player_id": "P004", "description": "Non-standard API calls detected from client", "timestamp": "2026-05-25T06:30:00Z", "affected_value": 0}
+  ],
+  "market_data": {
+    "total_volume_24h": 89000000,
+    "unique_traders": 12450,
+    "top_item_price_change": 0.45,
+    "floor_price_index": 1.12,
+    "wash_trade_ratio": 0.08
+  }
+}

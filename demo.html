@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MetaGuardian - AI Game Economy Monitor</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-card: #1e293b;
+            --accent: #6366f1;
+            --accent-light: #818cf8;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --border: #334155;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+        .header {
+            background: linear-gradient(135deg, var(--bg-secondary) 0%, #1a1f3a 100%);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--accent);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+        }
+        .logo h1 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-light), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .logo span {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            display: block;
+        }
+        .status-badge {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--success);
+            padding: 0.4rem 1rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 1.5rem 2rem;
+        }
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .kpi-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.25rem;
+            position: relative;
+            overflow: hidden;
+        }
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--accent);
+        }
+        .kpi-card.danger::before { background: var(--danger); }
+        .kpi-card.warning::before { background: var(--warning); }
+        .kpi-card.success::before { background: var(--success); }
+        .kpi-label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.5rem;
+        }
+        .kpi-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+        .kpi-sub {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-top: 0.25rem;
+        }
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+        }
+        .card-title {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .pipeline-stages {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+        .stage {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem;
+            background: rgba(99, 102, 241, 0.05);
+            border: 1px solid rgba(99, 102, 241, 0.15);
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+        .stage.active {
+            background: rgba(99, 102, 241, 0.1);
+            border-color: var(--accent);
+        }
+        .stage.completed {
+            border-color: var(--success);
+            background: rgba(16, 185, 129, 0.05);
+        }
+        .stage-num {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+        .stage.completed .stage-num { background: var(--success); }
+        .stage-info { flex: 1; }
+        .stage-name { font-size: 0.85rem; font-weight: 600; }
+        .stage-model { font-size: 0.7rem; color: var(--text-secondary); }
+        .stage-tokens { font-size: 0.75rem; color: var(--accent-light); }
+        .parallel-group {
+            display: flex;
+            gap: 0.5rem;
+            padding-left: 1rem;
+            border-left: 2px solid var(--accent);
+        }
+        .parallel-group .stage { flex: 1; }
+        .threat-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        .threat-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem;
+            background: var(--bg-primary);
+            border-radius: 8px;
+            border-left: 3px solid var(--danger);
+        }
+        .threat-item.high { border-left-color: var(--warning); }
+        .threat-item.medium { border-left-color: var(--accent); }
+        .threat-severity {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            font-weight: 700;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            min-width: 60px;
+            text-align: center;
+        }
+        .threat-severity.critical { background: rgba(239, 68, 68, 0.2); color: var(--danger); }
+        .threat-severity.high { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
+        .threat-severity.medium { background: rgba(99, 102, 241, 0.2); color: var(--accent-light); }
+        .threat-name { font-size: 0.85rem; flex: 1; }
+        .threat-score { font-size: 0.8rem; color: var(--text-secondary); }
+        .report-section {
+            grid-column: 1 / -1;
+        }
+        .report-content {
+            background: var(--bg-primary);
+            border-radius: 8px;
+            padding: 1.25rem;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+        }
+        .findings-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+        .finding-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+        .finding-icon { color: var(--warning); flex-shrink: 0; }
+        .action-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            color: var(--text-primary);
+            padding: 0.5rem 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .action-icon { color: var(--danger); flex-shrink: 0; }
+        .token-bar {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-top: 1rem;
+            padding: 1rem;
+            background: var(--bg-primary);
+            border-radius: 8px;
+        }
+        .token-segment {
+            flex: 1;
+            text-align: center;
+        }
+        .token-segment-label { font-size: 0.7rem; color: var(--text-secondary); }
+        .token-segment-value { font-size: 1rem; font-weight: 700; color: var(--accent-light); }
+        .scan-btn {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .scan-btn:hover { background: var(--accent-light); transform: translateY(-1px); }
+        .scan-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        .footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+            border-top: 1px solid var(--border);
+        }
+        @media (max-width: 768px) {
+            .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+            .main-grid { grid-template-columns: 1fr; }
+            .findings-grid { grid-template-columns: 1fr; }
+            .parallel-group { flex-direction: column; }
+        }
+        .loading { opacity: 0.5; pointer-events: none; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        .pulsing { animation: pulse 1.5s infinite; }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="logo">
+            <div class="logo-icon">🛡️</div>
+            <div>
+                <h1>MetaGuardian</h1>
+                <span>AI Game Economy Monitor</span>
+            </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 1rem;">
+            <button class="scan-btn" onclick="runScan()">▶ Run Scan</button>
+            <div class="status-badge">● System Online</div>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- KPI Cards -->
+        <div class="kpi-grid">
+            <div class="kpi-card danger">
+                <div class="kpi-label">Risk Score</div>
+                <div class="kpi-value" id="risk-score" style="color: var(--danger);">--</div>
+                <div class="kpi-sub">Overall threat level</div>
+            </div>
+            <div class="kpi-card success">
+                <div class="kpi-label">Economy Health</div>
+                <div class="kpi-value" id="health-index" style="color: var(--success);">--</div>
+                <div class="kpi-sub">Health index</div>
+            </div>
+            <div class="kpi-card warning">
+                <div class="kpi-label">Active Exploits</div>
+                <div class="kpi-value" id="exploit-count" style="color: var(--warning);">--</div>
+                <div class="kpi-sub">Detected signals</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Agents Deployed</div>
+                <div class="kpi-value" id="agent-count" style="color: var(--accent-light);">5</div>
+                <div class="kpi-sub">Multi-agent pipeline</div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-grid">
+            <!-- Pipeline Stages -->
+            <div class="card">
+                <div class="card-title">🤖 Agent Pipeline</div>
+                <div class="pipeline-stages" id="pipeline-stages">
+                    <div class="stage" id="stage-1">
+                        <div class="stage-num">1</div>
+                        <div class="stage-info">
+                            <div class="stage-name">Economy Monitor</div>
+                            <div class="stage-model">deterministic</div>
+                        </div>
+                        <div class="stage-tokens" id="tokens-1">--</div>
+                    </div>
+                    <div class="parallel-group">
+                        <div class="stage" id="stage-2">
+                            <div class="stage-num">2</div>
+                            <div class="stage-info">
+                                <div class="stage-name">Balance Checker</div>
+                                <div class="stage-model">mimo-v2.5</div>
+                            </div>
+                            <div class="stage-tokens" id="tokens-2">--</div>
+                        </div>
+                        <div class="stage" id="stage-3">
+                            <div class="stage-num">3</div>
+                            <div class="stage-info">
+                                <div class="stage-name">Exploit Scanner</div>
+                                <div class="stage-model">mimo-v2.5</div>
+                            </div>
+                            <div class="stage-tokens" id="tokens-3">--</div>
+                        </div>
+                    </div>
+                    <div class="stage" id="stage-4">
+                        <div class="stage-num">4</div>
+                        <div class="stage-info">
+                            <div class="stage-name">Threat Assessor</div>
+                            <div class="stage-model">mimo-v2.5pro</div>
+                        </div>
+                        <div class="stage-tokens" id="tokens-4">--</div>
+                    </div>
+                    <div class="stage" id="stage-5">
+                        <div class="stage-num">5</div>
+                        <div class="stage-info">
+                            <div class="stage-name">Guardian Reporter</div>
+                            <div class="stage-model">mimo-v2.5</div>
+                        </div>
+                        <div class="stage-tokens" id="tokens-5">--</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Threat List -->
+            <div class="card">
+                <div class="card-title">⚠️ Priority Threats</div>
+                <div class="threat-list" id="threat-list">
+                    <div style="color: var(--text-secondary); font-size: 0.85rem; text-align: center; padding: 2rem;">
+                        Run a scan to detect threats
+                    </div>
+                </div>
+            </div>
+
+            <!-- Report Section -->
+            <div class="card report-section">
+                <div class="card-title">📋 Guardian Report</div>
+                <div class="report-content" id="report-summary">
+                    Run a scan to generate the executive report. The multi-agent pipeline will analyze economy health, detect exploits, assess threats, and produce actionable recommendations.
+                </div>
+                <div class="findings-grid" id="findings-grid"></div>
+                <div class="token-bar" id="token-bar" style="display: none;">
+                    <div class="token-segment">
+                        <div class="token-segment-label">Economy Monitor</div>
+                        <div class="token-segment-value">0</div>
+                    </div>
+                    <div class="token-segment">
+                        <div class="token-segment-label">Balance Checker</div>
+                        <div class="token-segment-value" id="tb-balance">--</div>
+                    </div>
+                    <div class="token-segment">
+                        <div class="token-segment-label">Exploit Scanner</div>
+                        <div class="token-segment-value" id="tb-exploit">--</div>
+                    </div>
+                    <div class="token-segment">
+                        <div class="token-segment-label">Threat Assessor</div>
+                        <div class="token-segment-value" id="tb-threat">--</div>
+                    </div>
+                    <div class="token-segment">
+                        <div class="token-segment-label">Reporter</div>
+                        <div class="token-segment-value" id="tb-reporter">--</div>
+                    </div>
+                    <div class="token-segment">
+                        <div class="token-segment-label">TOTAL</div>
+                        <div class="token-segment-value" id="tb-total">--</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        MetaGuardian v1.0 — Multi-Agent AI Economy Monitor — Powered by MiMo API (mimo-v2.5 / mimo-v2.5pro)
+    </footer>
+
+    <script>
+        // Demo data for static mode (no backend needed)
+        const DEMO_RESULT = {
+            status: "success",
+            pipeline_id: "a1b2c3d4",
+            duration_ms: 380,
+            agents: [
+                { agent_name: "Economy Monitor", model: "deterministic", status: "completed", tokens_used: 0, duration_ms: 52 },
+                { agent_name: "Balance Checker", model: "mimo-v2.5", status: "completed", tokens_used: 1250, duration_ms: 83 },
+                { agent_name: "Exploit Scanner", model: "mimo-v2.5", status: "completed", tokens_used: 1480, duration_ms: 71 },
+                { agent_name: "Threat Assessor", model: "mimo-v2.5pro", status: "completed", tokens_used: 2850, duration_ms: 124 },
+                { agent_name: "Guardian Reporter", model: "mimo-v2.5", status: "completed", tokens_used: 980, duration_ms: 62 }
+            ],
+            report: {
+                summary: "MetaGuardian detected 62/100 overall risk. Critical exploit (item duplication) requires immediate patching. Economy health at 80.3/100 with elevated inflation. Bot farming and whale manipulation require monitoring.",
+                health_index: 80.3,
+                risk_score: 62,
+                key_findings: [
+                    "Critical item duplication exploit active (EX001)",
+                    "Bot farming network detected with 2100 trades/24h",
+                    "Whale concentration at 97.5% of sampled balances",
+                    "Economy inflation elevated at 3.4%",
+                    "Meta diversity critically low (0.31 index)"
+                ],
+                immediate_actions: [
+                    "Hotfix trade cancellation race condition",
+                    "Suspend flagged bot accounts pending review",
+                    "Enable enhanced monitoring on whale wallets"
+                ],
+                token_usage_total: 6560,
+                agents_run: 5
+            },
+            threat_assessment: {
+                priority_threats: [
+                    { threat: "Item Duplication Exploit", severity: "critical", impact_score: 95, urgency: "immediate" },
+                    { threat: "Bot Farming Network", severity: "high", impact_score: 72, urgency: "24h" },
+                    { threat: "Whale Market Manipulation", severity: "medium", impact_score: 58, urgency: "48h" }
+                ]
+            },
+            exploit_scan: { total_signals: 4, critical_count: 1, high_count: 2 }
+        };
+
+        async function runScan() {
+            const btn = document.querySelector('.scan-btn');
+            btn.disabled = true;
+            btn.textContent = '⏳ Scanning...';
+
+            // Try live API first, fall back to demo data
+            let result;
+            try {
+                const resp = await fetch('/api/scan', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}' });
+                if (resp.ok) {
+                    result = await resp.json();
+                } else {
+                    result = DEMO_RESULT;
+                }
+            } catch (e) {
+                result = DEMO_RESULT;
+            }
+
+            // Animate pipeline stages
+            const stages = document.querySelectorAll('.stage');
+            for (let i = 0; i < stages.length; i++) {
+                await new Promise(r => setTimeout(r, 300));
+                stages[i].classList.add('completed');
+            }
+
+            // Update KPIs
+            document.getElementById('risk-score').textContent = result.report.risk_score + '/100';
+            document.getElementById('health-index').textContent = result.report.health_index + '/100';
+            document.getElementById('exploit-count').textContent = result.exploit_scan ? result.exploit_scan.total_signals : '4';
+            document.getElementById('agent-count').textContent = result.report.agents_run;
+
+            // Update tokens
+            result.agents.forEach((agent, i) => {
+                const el = document.getElementById(`tokens-${i+1}`);
+                if (el) el.textContent = agent.tokens_used > 0 ? agent.tokens_used + ' tok' : '0 tok';
+            });
+
+            // Update threats
+            const threats = result.threat_assessment ? result.threat_assessment.priority_threats : DEMO_RESULT.threat_assessment.priority_threats;
+            document.getElementById('threat-list').innerHTML = threats.map(t => `
+                <div class="threat-item ${t.severity}">
+                    <span class="threat-severity ${t.severity}">${t.severity}</span>
+                    <span class="threat-name">${t.threat}</span>
+                    <span class="threat-score">${t.impact_score}/100</span>
+                </div>
+            `).join('');
+
+            // Update report
+            document.getElementById('report-summary').textContent = result.report.summary;
+            document.getElementById('findings-grid').innerHTML =
+                result.report.key_findings.map(f => `<div class="finding-item"><span class="finding-icon">⚡</span>${f}</div>`).join('') +
+                result.report.immediate_actions.map(a => `<div class="action-item"><span class="action-icon">🚨</span>${a}</div>`).join('');
+
+            // Token bar
+            document.getElementById('token-bar').style.display = 'flex';
+            document.getElementById('tb-balance').textContent = result.agents[1].tokens_used;
+            document.getElementById('tb-exploit').textContent = result.agents[2].tokens_used;
+            document.getElementById('tb-threat').textContent = result.agents[3].tokens_used;
+            document.getElementById('tb-reporter').textContent = result.agents[4].tokens_used;
+            document.getElementById('tb-total').textContent = result.report.token_usage_total;
+
+            btn.disabled = false;
+            btn.textContent = '▶ Run Scan';
+        }
+
+        // Auto-run on load
+        window.addEventListener('load', () => setTimeout(runScan, 500));
+    </script>
+</body>
+</html>
